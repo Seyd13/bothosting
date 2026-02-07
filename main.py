@@ -401,7 +401,7 @@ async def ask_for_phone(callback: types.CallbackQuery, state: FSMContext):
         # Отправляем сообщение с просьбой ввести номер (кнопки на старом сообщении остаются)
         await callback.message.answer(
             "📝 **Для заказа звонка укажите ваш номер телефона.**\n\n"
-            "Мастер перезвонит вам в ближайшее время.",
+            ,
             parse_mode="Markdown"
         )
         await callback.answer()
@@ -532,5 +532,6 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
 
         print("Бот остановлен")
+
 
 
