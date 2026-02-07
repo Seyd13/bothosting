@@ -9,7 +9,6 @@ from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, ReplyKeyboardMarkup, KeyboardButton
 
 # ================= КОНФИГУРАЦИЯ =================
-TOKEN = "8173862253:AAE5RZ5C4ceZYY5q_6JgV4y7oEAeQFgZVac"
 
 # ВАЖНО: Вставьте сюда свой ID (ЦЕЛОЕ ЧИСЛО, без кавычек).
 ADMIN_CHAT_ID = 5464679765  
@@ -532,3 +531,4 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
 
         print("Бот остановлен")
+
