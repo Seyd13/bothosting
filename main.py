@@ -1,6 +1,7 @@
 import os
 import asyncio
 import random
+import re
 from aiogram import Bot, Dispatcher, types, F
 from aiogram.filters import CommandStart
 from aiogram.fsm.context import FSMContext
@@ -160,21 +161,63 @@ def generate_fake_user():
     # Возвращаем ТОЛЬКО имя и описания
     return name, short_desc, long_desc
 
+# --- ИСПРАВЛЕННАЯ ЛОГИКА ПОИСКА УСЛУГ ---
 def is_service_valid(user_input: str) -> bool:
     """
-    Проверяет, есть ли введенное слово (или его часть) в списке услуг.
+    Проверяет, есть ли введенные слова в списке услуг.
+    Позволяет вводить "Уборка снега" (найдет "Уборка").
+    Отсеивает мусор типа "ывпфозщфуыоп".
     """
     if not user_input or len(user_input.strip()) < 2:
         return False
         
     user_input_lower = user_input.lower().strip()
     
-    # Проверяем, содержится ли ввод пользователя в любой из услуг
-    for service in SERVICES_500:
-        if user_input_lower in service.lower():
-            return True
+    # 1. Разбиваем ввод пользователя на слова
+    user_words = re.findall(r'\w+', user_input_lower)
+    
+    # Если слов нет или только одно короткое слово-мусор - ошибка
+    if not user_words:
+        return False
+        
+    found_valid_word = False
+    
+    # 2. Проходим по словам пользователя
+    for word in user_words:
+        # Если слово короче 3 букв, скорее всего это предлог или ошибка, пропускаем
+        if len(word) < 3:
+            continue
             
-    return False
+        # Проверяем, содержится ли это слово в любой из услуг
+        for service in SERVICES_500:
+            if word in service.lower():
+                found_valid_word = True
+                break
+        if found_valid_word:
+            break
+            
+    # 3. Дополнительная защита: если ни одного слова из базы не найдено
+    if not found_valid_word:
+        # Проверяем на "бессмысленный набор символов" (слишком много согласных подряд, например)
+        # Это простой эвристический метод
+        vowels = set("аеёиоуыэюяaeiouy")
+        consonants_only = True
+        
+        # Если в сообщении больше 3 символов, проверяем структуру
+        if len(user_input_lower) > 3:
+            for char in user_input_lower:
+                if char.isalpha() and char in vowels:
+                    consonants_only = False
+                    break
+            
+            # Если нашлось только одно длинное слово без гласных (типа "впрлд"), это ошибка
+            if len(user_words) == 1 and consonants_only:
+                return False
+        
+        # Если подходящих слов в базе нет, считаем ввод неверным
+        return False
+        
+    return True
 
 def is_city_valid(city_input: str) -> bool:
     """
@@ -282,13 +325,14 @@ async def start_search(message: types.Message, state: FSMContext):
 async def process_service(message: types.Message, state: FSMContext):
     service = message.text
     
-    # --- ПРОВЕРКА ПО БАЗЕ УСЛУГ ---
+    # --- ПРОВЕРКА ПО БАЗЕ УСЛУГ (Обновленная логика) ---
     if not is_service_valid(service):
         await message.answer(
-            "❌ **Услуга не найдена.**\n\n"
-            "Пожалуйста, введите корректное название услуги. "
-            "Мы работаем только с проверенными специалистами из нашего каталога.\n\n"
-            "Попробуйте написать просто: *Сантехник*, *Репетитор* или *Ремонт*.",
+            "❌ **Не удалось распознать услугу.**\n\n"
+            "Пожалуйста, напишите корректное название услуги.\n"
+            "Я понимаю запросы вроде 'Ремонт', 'Уборка', 'Сантехник'.\n"
+            "Если вы пишете 'Уборка снега', я найду мастеров по уборке.\n\n"
+            "Попробуйте еще раз:",
             parse_mode="Markdown"
         )
         return
@@ -401,21 +445,29 @@ async def ask_for_phone(callback: types.CallbackQuery, state: FSMContext):
         # Отправляем сообщение с просьбой ввести номер (кнопки на старом сообщении остаются)
         await callback.message.answer(
             "📝 **Для заказа звонка укажите ваш номер телефона.**\n\n"
-            ,
+            "⚠️ В формате: +79780000000 или 89780000000 (минимум 11 цифр)",
             parse_mode="Markdown"
         )
         await callback.answer()
     except Exception as e:
         print(f"Ошибка при запросе телефона: {e}")
 
-# НОВЫЙ ХЕНДЛЕР: Обработка ввода телефона
+# НОВЫЙ ХЕНДЛЕР: Обработка ввода телефона с ВАЛИДАЦИЕЙ
 @dp.message(Form.waiting_for_phone)
 async def process_phone_input(message: types.Message, state: FSMContext):
     phone = message.text
     
-    # Простейшая проверка: телефон не должен быть слишком коротким
-    if len(phone) < 5:
-        await message.answer("❌ Номер телефона слишком короткий. Попробуйте еще раз.")
+    # 1. Убираем все, кроме цифр
+    phone_digits = re.sub(r'\D', '', phone)
+    
+    # 2. Проверка длины: должно быть не меньше 11 цифр
+    if len(phone_digits) < 11:
+        await message.answer(
+            "❌ **Номер телефона введен неверно.**\n\n"
+            "Номер должен содержать минимум 11 цифр (код страны и номер).\n"
+            "Пожалуйста, попробуйте еще раз:",
+            parse_mode="Markdown"
+        )
         return
 
     try:
@@ -522,15 +574,12 @@ async def handle_any_text(message: types.Message, state: FSMContext):
 async def main():
     await dp.start_polling(bot)
 
-# ... весь твой код выше ...
-
 if __name__ == "__main__":
     import logging
     logging.basicConfig(level=logging.INFO)
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-
         print("Бот остановлен")
 
 
