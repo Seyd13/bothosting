@@ -1,3 +1,4 @@
+import os
 import asyncio
 import random
 from aiogram import Bot, Dispatcher, types, F
@@ -17,7 +18,7 @@ ADMIN_CHAT_ID = 5464679765
 ADMIN_PHONE = "+79788094132"
 ADMIN_TG_USERNAME = "Seyd13"
 
-bot = Bot(token=TOKEN)
+bot = Bot(token=os.environ.get("TOKEN"))
 dp = Dispatcher(storage=MemoryStorage())
 
 # ================= БАЗА ДАННЫХ =================
@@ -529,4 +530,5 @@ if __name__ == "__main__":
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
+
         print("Бот остановлен")
