@@ -9,15 +9,16 @@ from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, ReplyKeyboardMarkup, KeyboardButton
 
 # ================= КОНФИГУРАЦИЯ =================
+TOKEN = "8173862253:AAE5RZ5C4ceZYY5q_6JgV4y7oEAeQFgZVac"
 
 # ВАЖНО: Вставьте сюда свой ID (ЦЕЛОЕ ЧИСЛО, без кавычек).
 ADMIN_CHAT_ID = 5464679765  
 
 # ВАШИ КОНТАКТЫ ДЛЯ КЛИЕНТОВ
 ADMIN_PHONE = "+79788094132"
-ADMIN_TG_USERNAME = "Seyd13"
+ADMIN_TG_USERNAME = "Seyd130"
 
-bot = Bot(token=os.environ.get("TOKEN"))
+bot = Bot(token=TOKEN)
 dp = Dispatcher(storage=MemoryStorage())
 
 # ================= БАЗА ДАННЫХ =================
@@ -531,4 +532,5 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
 
         print("Бот остановлен")
+
 
